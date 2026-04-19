@@ -1,0 +1,46 @@
+{
+    "name": "virtualposttype/wp-virtual-post-type",
+    "description": "Serve virtual (non-database) content by injecting it dynamically into the WordPress query cycle.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "authors": [
+        {
+            "name": "VirtualPostType Contributors",
+            "homepage": "https://github.com/virtualposttype/wp-virtual-post-type"
+        }
+    ],
+    "require": {
+        "php": "^8.2"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.0",
+        "yoast/phpunit-polyfills": "^2.0",
+        "phpstan/phpstan": "^1.10",
+        "szepeviktor/phpstan-wordpress": "^1.3"
+    },
+    "autoload": {
+        "psr-4": {
+            "VirtualPostType\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "VirtualPostType\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "platform": {
+            "php": "8.2"
+        }
+    },
+    "scripts": {
+        "phpunit": "phpunit --configuration phpunit.xml.dist",
+        "phpunit-coverage": "phpunit --configuration phpunit.xml.dist --coverage-html=tests/coverage",
+        "phpstan": "phpstan analyse --no-progress --error-format=raw",
+        "phpstan-baseline": "phpstan analyse --generate-baseline phpstan-baseline.neon",
+        "test": [
+            "@phpstan",
+            "@phpunit"
+        ]
+    }
+}
