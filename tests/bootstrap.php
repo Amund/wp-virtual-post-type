@@ -54,41 +54,10 @@ if (!function_exists('current_time')) {
     }
 }
 
-if (!function_exists('is_user_logged_in')) {
-    function is_user_logged_in(): bool
-    {
-        return false;
-    }
-}
-
-if (!function_exists('get_current_user_id')) {
-    function get_current_user_id(): int
-    {
-        return 0;
-    }
-}
-
 if (!function_exists('home_url')) {
     function home_url(string $path = ''): string
     {
         return 'http://example.com/' . ltrim($path, '/');
-    }
-}
-
-if (!function_exists('get_permalink')) {
-    function get_permalink(int|string $post_id = ''): string
-    {
-        return 'http://example.com/page/' . ($post_id ?: '') . '/';
-    }
-}
-
-if (!function_exists('get_option')) {
-    function get_option(string $option, mixed $default = false): mixed
-    {
-        if ($option === 'posts_per_page') {
-            return 10;
-        }
-        return $default;
     }
 }
 
@@ -138,20 +107,6 @@ if (!function_exists('add_action')) {
     }
 }
 
-if (!class_exists('WP_Post_Type')) {
-    class WP_Post_Type
-    {
-        public string $name;
-        public array $args = [];
-
-        public function __construct(string $name, array $args = [])
-        {
-            $this->name = $name;
-            $this->args = $args;
-        }
-    }
-}
-
 if (!class_exists('WP_Post')) {
     class WP_Post extends \stdClass
     {
@@ -195,7 +150,7 @@ if (!class_exists('WP_Post')) {
 if (!function_exists('register_post_type')) {
     function register_post_type(string $post_type, array $args = []): ?object
     {
-        return new WP_Post_Type($post_type, $args);
+        return null;
     }
 }
 
@@ -237,69 +192,6 @@ if (!function_exists('get_stylesheet_directory')) {
     }
 }
 
-if (!function_exists('get_query_var')) {
-    function get_query_var(string $var, mixed $default = ''): mixed
-    {
-        return $default;
-    }
-}
-
-if (!function_exists('is_admin')) {
-    function is_admin(): bool
-    {
-        return false;
-    }
-}
-
-if (!function_exists('is_archive')) {
-    function is_archive(): bool
-    {
-        return false;
-    }
-}
-
-if (!function_exists('is_home')) {
-    function is_home(): bool
-    {
-        return false;
-    }
-}
-
-if (!function_exists('setup_postdata')) {
-    function setup_postdata(\WP_Post $post): void
-    {
-    }
-}
-
-if (!function_exists('wp_cache_get')) {
-    function wp_cache_get(string $key, string $group = '', bool $force = false, ?bool &$found = null): mixed
-    {
-        $found = false;
-        return null;
-    }
-}
-
-if (!function_exists('wp_cache_set')) {
-    function wp_cache_set(string $key, mixed $data, string $group = '', int $expire = 0): bool
-    {
-        return true;
-    }
-}
-
-if (!function_exists('wp_cache_delete')) {
-    function wp_cache_delete(string $key, string $group = ''): bool
-    {
-        return true;
-    }
-}
-
-if (!function_exists('wp_cache_flush_group')) {
-    function wp_cache_flush_group(string $group): bool
-    {
-        return true;
-    }
-}
-
 // Global WordPress variables
 if (!isset($wp_filter)) {
     $wp_filter = [];
@@ -329,23 +221,8 @@ function vpt_reset_singletons(string ...$class_names): void
             $ref = new \ReflectionClass($class_name);
             if ($ref->hasProperty('instance')) {
                 $prop = $ref->getProperty('instance');
-                // In PHP 8.1+, setAccessible is not needed for private properties
                 $prop->setValue(null, null);
             }
         }
-    }
-}
-
-/**
- * Clear registered types from the VirtualPostTypeRegistry.
- */
-function vpt_clear_registry_types(): void
-{
-    $ref = new \ReflectionClass(\VirtualPostType\VirtualPostTypeRegistry::class);
-    $prop = $ref->getProperty('types');
-    $instance = $ref->getProperty('instance')->getValue(null);
-
-    if ($instance !== null) {
-        $prop->setValue($instance, []);
     }
 }

@@ -60,12 +60,11 @@ final class Plugin
      */
     public function flush_rewrite_rules(): void
     {
-        VirtualPostTypeRegistry::flush_rewrite_rules();
         flush_rewrite_rules();
     }
 
     /**
-     * Late flush to ensure all registered CPTs have their rules.
+     * Late flush to ensure all CPTs have their rules.
      */
     public function flush_rewrite_rules_late(): void
     {
@@ -77,9 +76,6 @@ final class Plugin
 
         $flushed = true;
 
-        // Only flush if there are registered types
-        if (count(VirtualPostTypeRegistry::instance()->get_all()) > 0) {
-            flush_rewrite_rules();
-        }
+        flush_rewrite_rules();
     }
 }

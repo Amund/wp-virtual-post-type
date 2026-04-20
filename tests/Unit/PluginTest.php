@@ -6,14 +6,12 @@ namespace VirtualPostType\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 use VirtualPostType\Plugin;
-use VirtualPostType\VirtualPostTypeRegistry;
 
 class PluginTest extends TestCase
 {
     protected function setUp(): void
     {
         vpt_reset_singletons(Plugin::class);
-        vpt_clear_registry_types();
     }
 
     public function test_instance_returns_singleton(): void

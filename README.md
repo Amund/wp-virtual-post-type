@@ -11,15 +11,15 @@ VirtualPostType allows you to serve content from external APIs (real estate list
 - **True CPT registration**: Virtual posts use a real registered post type, enabling proper template hierarchy resolution
 - **Clean query integration**: Uses `pre_get_posts` and `setup_postdata()` instead of SQL hacks
 - **Template hierarchy support**: `single-{post-type}.php` works naturally
-- **Archive support**: Pagination and archive templates work out of the box
-- **Object caching**: Built-in support for WP Object Cache (APCu, Redis, Memcached)
+- **Single post support**: Each virtual post resolves to a single entry via external ID
+- **Object caching**: Virtual posts are cached via WordPress's native object cache
 - **404 handling**: Proper 404 detection when external data is unavailable
 - **Extensible**: Filters and actions for every stage of the lifecycle
 
 ## Requirements
 
 - WordPress 6.4+
-- PHP 8.2+
+- PHP 8.3+
 - Composer
 
 ## Installation
@@ -40,33 +40,38 @@ Then activate the plugin in WordPress.
 
 ## Usage
 
-### Basic Registration
-
 Register a virtual post type in your theme's `functions.php` or a custom plugin:
 
 ```php
-use VirtualPostType\VirtualPostTypeRegistry;
+use VirtualPostType\VirtualPostType;
 
 add_action('init', function () {
-    VirtualPostTypeRegistry::register('ad', [
+    $vpt = new VirtualPostType('ad', [
         'label' => 'Property Listings',
         
         // Rewrite rule pattern
         'rewrite_rule' => '^(acheter|louer)/[^/]+/[^/]+/(\d+)/?$',
         'match_group' => 2,  // The regex group containing the external ID
         
-        // Callback to fetch a single post
+     // Callback to fetch a single post
+        // Return an array or any object - il sera stocké dans virtual_data
         'single_callback' => function (string $id) {
-            return $api->getAd($id);  // Returns array or null for 404
+            return $api->getAd($id);  // Returns Ad object or null for 404
         },
         
-        // Callback to fetch archive/listing
+        // Callbacks pour extraire les champs du post
+        'title_callback' => fn($data) => $data->getTitle(),
+        'content_callback' => fn($data) => $data->getContent(),
+        'excerpt_callback' => fn($data) => $data->getExcerpt(),
+        
+        // Callback pour archive URL (index.php?virtual_ad=archive)
+        'archive_callback' => function () {
+            return $api->getAds();
+        },
+        
+        // Callback for archive URL (index.php?virtual_ad=archive)
         'archive_callback' => function (array $filters) {
-            return [
-                'posts' => $api->getAds($filters),
-                'total' => $api->getTotalAds($filters),
-                'pages' => $api->getPageCount($filters),
-            ];
+            return $api->getAds($filters);  // Returns array or null for 404
         },
         
         // Map external data fields to post meta
@@ -76,6 +81,8 @@ add_action('init', function () {
             'surface' => 'data.surface_habitable.value',
         ],
     ]);
+    
+    $vpt->register();
 });
 ```
 
@@ -90,52 +97,79 @@ The rewrite rule captures `123456` as the external ID and passes it to `single_c
 
 ### Data Format
 
-The `single_callback` should return an array with at least a `title` field:
+Le `single_callback` retourne n'importe quel type (array, objet, etc.). Il sera stocké dans `$post->virtual_data`.
 
 ```php
 'single_callback' => function (string $id) {
-    $data = $api->getAd($id);
+    $ad = new Ad($id);
     
-    if (!$data) {
+    if (!$ad->exists()) {
         return null;  // Triggers 404
     }
     
-    return [
-        'title' => $data['title'],
-        'content' => $data['description'],
-        'excerpt' => $data['short_description'],
-        'ville' => ['value' => $data['city']],
-        'prix' => ['value' => $data['price']],
-    ];
+    return $ad;  // L'objet Ad est stocké dans virtual_data
 },
 ```
 
-### Using the VirtualPostType Class
-
-For more control, use the `VirtualPostType` class directly:
+Les champs `title`, `content`, `excerpt` sont extraits via des callbacks :
 
 ```php
-use VirtualPostType\VirtualPostType;
+'title_callback' => fn($data) => $data->getTitle(),
+'content_callback' => fn($data) => $data->getContent(),
+'excerpt_callback' => fn($data) => $data->getExcerpt(),
+```
 
-add_action('init', function () {
-    $vpt = new VirtualPostType('ad', [
-        'label' => 'Property Listings',
-        'rewrite_rule' => '^(acheter|louer)/[^/]+/[^/]+/(\d+)/?$',
-        'match_group' => 2,
-        'single_callback' => function (string $id) {
-            return $api->getAd($id);
-        },
-        'archive_callback' => function (array $filters) {
-            return [
-                'posts' => $api->getAds($filters),
-                'total' => $api->getTotalAds($filters),
-                'pages' => $api->getPageCount($filters),
-            ];
-        },
-    ]);
-    
-    $vpt->register();
-});
+Si aucun callback n'est défini, les champs restent vides.
+
+Dans ton template :
+
+```php
+/** @var \WP_Post $post */
+$ad = $post->virtual_data;  // Instance de Ad
+echo $ad->getTitle();
+echo $ad->getPrice();
+```
+
+### Archive Callback
+
+When you register an `archive_callback`, l'URL `index.php?virtual_ad=archive` le déclenche :
+
+```php
+'archive_callback' => function () {
+    return $api->getAds();
+},
+```
+
+### Auto-generated Rewrite Rules
+
+If you don't provide a custom `rewrite_rule`, the plugin auto-generates one from the slug:
+
+```
+Slug: ad
+Rule: /ad/([^/]+)/?$  → index.php?virtual_ad=$matches[1]
+```
+
+### Advanced Options
+
+#### Custom CPT Arguments
+
+Pass any WordPress `register_post_type()` argument via `cpt_args`:
+
+```php
+'cpt_args' => [
+    'supports' => ['title', 'editor', 'thumbnail'],
+    'hierarchical' => true,
+    'menu_position' => 5,
+],
+```
+
+#### Rewrite Match Group
+
+When using a custom `rewrite_rule` with multiple capture groups, specify which group contains the external ID:
+
+```php
+'rewrite_rule' => '^(acheter|louer)/[^/]+/(\d+)/?$',
+'match_group' => 2,  // The second capture group
 ```
 
 ### Creating Virtual Posts Programmatically
@@ -143,25 +177,16 @@ add_action('init', function () {
 ```php
 use VirtualPostType\VirtualPostType;
 
-$vpt = new VirtualPostType('ad', [
-    'meta_mapping' => [
-        'ville' => 'data.ville.value',
-        'prix' => 'data.prix.value',
-    ],
-]);
+$vpt = new VirtualPostType('ad');
 
+// Retourne directement un WP_Post
 $post = $vpt->create_post(
-    'ext-123',           // External ID
-    'Beautiful Apartment', // Title
-    'Full content...',   // Content
-    'Short excerpt...',  // Excerpt
-    ['ville' => ['value' => 'Nantes'], 'prix' => ['value' => 250000]],
-    0,                   // Parent page ID
-    ''                   // Parent URL path
+    'ext-123',
+    'Beautiful Apartment',
+    'Full content...',
+    'Short excerpt...',
+    ['ville' => 'Nantes', 'prix' => 250000]
 );
-
-// Convert to WP_Post for template use
-$wp_post = $post->to_wp_post();
 ```
 
 ## Template Hierarchy
@@ -171,13 +196,6 @@ Virtual posts follow WordPress's native template hierarchy:
 ```
 single-ad.php
 singular.php
-index.php
-```
-
-For archives:
-
-```
-archive-ad.php
 index.php
 ```
 
@@ -208,25 +226,6 @@ add_filter('virtual_post_type_template', function ($template, $post_type, $exter
 |--------|-------------|
 | `virtual_post_type_template` | Override the template file for a virtual post |
 | `virtual_post_type_single_template_hierarchy` | Modify the template hierarchy for single virtual posts |
-
-## Caching
-
-The plugin uses WordPress's Object Cache by default. To use a custom cache backend:
-
-```php
-use VirtualPostType\VirtualPostTypeRegistry;
-use VirtualPostType\Cache\CacheInterface;
-
-class RedisCache implements CacheInterface
-{
-    public function get(string $key, mixed $default = null): mixed { /* ... */ }
-    public function set(string $key, mixed $value, int $ttl = 300): bool { /* ... */ }
-    public function delete(string $key): bool { /* ... */ }
-    public function flush(): bool { /* ... */ }
-}
-
-VirtualPostTypeRegistry::instance()->set_cache(new RedisCache());
-```
 
 ## 404 Handling
 
@@ -273,28 +272,16 @@ wp-virtual-post-type/
 ├── wp-virtual-post-type.php          # Main plugin file
 ├── src/
 │   ├── Plugin.php                    # Bootstrap
-│   ├── VirtualPost.php               # Virtual post data class
-│   ├── VirtualPostType.php           # Per-type configuration
-│   ├── VirtualPostTypeRegistry.php   # Singleton registry
-│   ├── Cache/
-│   │   ├── CacheInterface.php        # Cache backend interface
-│   │   └── WordPressCache.php        # WP Object Cache implementation
+│   ├── VirtualPostType.php           # Per-type configuration & registration
 │   └── Integration/
 │       └── TemplateIntegration.php   # Template hierarchy integration
 ├── tests/
 │   ├── bootstrap.php                 # Test bootstrap with WP mocks
 │   ├── autoload.php                  # Simple PSR-4 autoloader
 │   └── Unit/
-│       ├── Cache/WordPressCacheTest.php
 │       ├── Integration/TemplateIntegrationTest.php
 │       ├── PluginTest.php
-│       ├── VirtualPostTest.php
-│       ├── VirtualPostTypeRegistryTest.php
 │       └── VirtualPostTypeTest.php
 ├── phpunit.xml.dist
 └── README.md
 ```
-
-## License
-
-GPL-2.0-or-later

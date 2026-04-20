@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace VirtualPostType\Integration;
 
-use VirtualPostType\VirtualPostTypeRegistry;
-
 /**
  * Template integration for virtual post types.
  *
@@ -21,7 +19,7 @@ final class TemplateIntegration
     public function register(): void
     {
         add_filter('template_include', [$this, 'filter_template'], 99);
-        add_filter('single_template_hierarchy', [$this, 'filter_template_hierarchy'], 10, 2);
+        add_filter('single_template_hierarchy', [$this, 'filter_template_hierarchy'], 10, 1);
     }
 
     /**
@@ -65,10 +63,9 @@ final class TemplateIntegration
      * Filter the template hierarchy to include virtual post type templates.
      *
      * @param string[] $templates List of template file paths.
-     * @param string   $template  The template file path.
      * @return string[]
      */
-    public function filter_template_hierarchy(array $templates, string $template): array
+    public function filter_template_hierarchy(array $templates): array
     {
         /** @var \WP_Post|null $post */
         global $post;
