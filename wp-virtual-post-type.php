@@ -16,7 +16,9 @@ if (!defined('ABSPATH')) {
 define('VPT_PATH', plugin_dir_path(__FILE__));
 define('VPT_URL', plugin_dir_url(__FILE__));
 
-require_once VPT_PATH . 'vendor/autoload.php';
+if (file_exists(VPT_PATH . 'vendor/autoload.php')) {
+    require_once VPT_PATH . 'vendor/autoload.php';
+}
 
 use VirtualPostType\Plugin;
 
