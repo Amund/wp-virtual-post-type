@@ -5,12 +5,9 @@ declare(strict_types=1);
 /**
  * PHPUnit bootstrap file.
  *
- * Loads the autoloader and provides minimal WordPress function mocks
+ * Provides minimal WordPress function mocks
  * for testing outside of a WordPress environment.
  */
-
-// Load simple autoloader (works without Composer)
-require __DIR__ . '/autoload.php';
 
 // Also load test classes
 spl_autoload_register(function (string $class): void {
@@ -155,27 +152,19 @@ if (!function_exists('register_post_type')) {
 }
 
 if (!function_exists('register_activation_hook')) {
-    function register_activation_hook(string $file, callable $callback): void
-    {
-    }
+    function register_activation_hook(string $file, callable $callback): void {}
 }
 
 if (!function_exists('register_deactivation_hook')) {
-    function register_deactivation_hook(string $file, callable $callback): void
-    {
-    }
+    function register_deactivation_hook(string $file, callable $callback): void {}
 }
 
 if (!function_exists('flush_rewrite_rules')) {
-    function flush_rewrite_rules(bool $hard = true): void
-    {
-    }
+    function flush_rewrite_rules(bool $hard = true): void {}
 }
 
 if (!function_exists('add_rewrite_rule')) {
-    function add_rewrite_rule(string $regex, string $redirect, string $after = 'bottom'): void
-    {
-    }
+    function add_rewrite_rule(string $regex, string $redirect, string $after = 'bottom'): void {}
 }
 
 if (!function_exists('get_template_directory')) {
